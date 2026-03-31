@@ -1205,6 +1205,10 @@ class LuckMailMailbox(BaseMailbox):
             except Exception as e:
                 raise RuntimeError(f"LuckMail 购买邮箱失败: {e}") from e
 
+            if isinstance(result, (bytes, bytearray)):
+                raise RuntimeError(
+                    f"LuckMail API 返回非 JSON 响应（可能是错误页或限流）: {result[:300]!r}"
+                )
             purchases = (result or {}).get("purchases") or []
             if not purchases:
                 raise RuntimeError(f"LuckMail 购买邮箱返回为空: {result}")

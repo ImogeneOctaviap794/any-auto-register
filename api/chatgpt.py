@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List
 from core.db import AccountModel, get_session
 import json, sys
 
@@ -155,3 +155,71 @@ def upload_sub2api(account_id: int, req: Sub2ApiUploadReq,
         api_key=req.api_key,
     )
     return {"ok": ok, "message": msg}
+
+
+# ── Session Token → CPA JSON ────────────────────────────────
+class SessionToCpaReq(BaseModel):
+    session_tokens: List[str]
+    upload_to_cpa: bool = False
+    cpa_api_url: Optional[str] = None
+    cpa_api_key: Optional[str] = None
+
+
+@router.post("/session-to-cpa")
+def session_to_cpa(req: SessionToCpaReq):
+    from curl_cffi import requests as cffi_requests
+    from platforms.chatgpt.cpa_upload import generate_token_json, upload_to_cpa
+
+    results = []
+    for st in req.session_tokens:
+        st = st.strip()
+        if not st:
+            continue
+        try:
+            resp = cffi_requests.get(
+                "https://chatgpt.com/api/auth/session",
+                headers={
+                    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                    "Accept": "*/*",
+                },
+                cookies={"__Secure-next-auth.session-token": st},
+                impersonate="chrome120",
+                timeout=20,
+                verify=False,
+            )
+            data = resp.json()
+            access_token = data.get("accessToken", "")
+            new_st = data.get("sessionToken", st)
+            user = data.get("user") or {}
+            email = user.get("email", "")
+
+            if not access_token:
+                results.append({"ok": False, "st_prefix": st[:30], "error": "session_token 无效或已过期"})
+                continue
+
+            class _Acc:
+                pass
+            acc = _Acc()
+            acc.email = email
+            acc.access_token = access_token
+            acc.refresh_token = ""
+            acc.id_token = ""
+
+            token_data = generate_token_json(acc)
+
+            upload_result = None
+            if req.upload_to_cpa and req.cpa_api_url:
+                ok, msg = upload_to_cpa(token_data, api_url=req.cpa_api_url, api_key=req.cpa_api_key or "")
+                upload_result = {"ok": ok, "msg": msg}
+
+            results.append({
+                "ok": True,
+                "email": email,
+                "new_session_token": new_st,
+                "token_data": token_data,
+                "upload_result": upload_result,
+            })
+        except Exception as e:
+            results.append({"ok": False, "st_prefix": st[:30] + "...", "error": str(e)})
+
+    return {"results": results}

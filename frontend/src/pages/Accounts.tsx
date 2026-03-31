@@ -342,6 +342,15 @@ export default function Accounts() {
     }
   }
 
+  const getSessionToken = (record: any): string => {
+    try {
+      const extra = JSON.parse(record.extra_json || '{}')
+      return extra.session_token || ''
+    } catch {
+      return ''
+    }
+  }
+
   const exportCsv = () => {
     const header = 'email,password,status,region,cashier_url,created_at'
     const rows = accounts.map((a) => [a.email, a.password, a.status, a.region, a.cashier_url, a.created_at].join(','))
@@ -774,7 +783,7 @@ export default function Accounts() {
         {!taskId ? (
           <Form form={registerForm} layout="vertical" onFinish={handleRegister}>
             <Form.Item name="count" label="注册数量" initialValue={1} rules={[{ required: true }]}>
-              <Input type="number" min={1} max={99} />
+              <Input type="number" min={1} />
             </Form.Item>
             <Form.Item name="concurrency" label="并发数" initialValue={1} rules={[{ required: true }]}>
               <Input type="number" min={1} max={5} />
@@ -881,6 +890,23 @@ export default function Accounts() {
                       copyable={{ text: rt, tooltips: ['复制 RT', '已复制'] }}
                     >
                       {rt}
+                    </Text>
+                  </div>
+                </div>
+              )
+            })()}
+            {(() => {
+              const st = getSessionToken(currentAccount)
+              if (!st) return null
+              return (
+                <div style={{ marginTop: 8 }}>
+                  <div style={{ marginBottom: 4, fontWeight: 500, fontSize: 13 }}>Session Token</div>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, background: 'rgba(0,0,0,0.03)', border: '1px solid #e5e7eb', borderRadius: 6, padding: '6px 10px' }}>
+                    <Text
+                      style={{ fontFamily: 'monospace', fontSize: 11, wordBreak: 'break-all', flex: 1, userSelect: 'text' }}
+                      copyable={{ text: st, tooltips: ['复制 Session Token', '已复制'] }}
+                    >
+                      {st.slice(0, 40)}...
                     </Text>
                   </div>
                 </div>

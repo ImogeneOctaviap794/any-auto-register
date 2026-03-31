@@ -72,6 +72,16 @@ def toggle_proxy(proxy_id: int, session: Session = Depends(get_session)):
     return {"is_active": p.is_active}
 
 
+@router.delete("")
+def delete_all_proxies(session: Session = Depends(get_session)):
+    items = session.exec(select(ProxyModel)).all()
+    count = len(items)
+    for p in items:
+        session.delete(p)
+    session.commit()
+    return {"deleted": count}
+
+
 @router.post("/check")
 def check_proxies(background_tasks: BackgroundTasks):
     background_tasks.add_task(proxy_pool.check_all)

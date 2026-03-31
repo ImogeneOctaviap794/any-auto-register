@@ -9,6 +9,7 @@ import {
   SettingOutlined,
   SunOutlined,
   MoonOutlined,
+  ToolOutlined,
 } from '@ant-design/icons'
 import zhCN from 'antd/locale/zh_CN'
 import Dashboard from '@/pages/Dashboard'
@@ -17,6 +18,7 @@ import Register from '@/pages/Register'
 import Proxies from '@/pages/Proxies'
 import Settings from '@/pages/Settings'
 import TaskHistory from '@/pages/TaskHistory'
+import SessionTool from '@/pages/SessionTool'
 import { darkTheme, lightTheme } from './theme'
 
 const { Sider, Content } = Layout
@@ -57,6 +59,7 @@ function AppContent() {
     if (path === '/history') return ['/history']
     if (path === '/proxies') return ['/proxies']
     if (path === '/settings') return ['/settings']
+    if (path === '/tools/session') return ['/tools/session']
     return ['/']
   }
 
@@ -89,6 +92,14 @@ function AppContent() {
       key: '/settings',
       icon: <SettingOutlined />,
       label: '全局配置',
+    },
+    {
+      key: '/tools',
+      icon: <ToolOutlined />,
+      label: '工具箱',
+      children: [
+        { key: '/tools/session', label: 'Session → CPA' },
+      ],
     },
   ]
 
@@ -177,6 +188,7 @@ function AppContent() {
             <Route path="/history" element={<TaskHistory />} />
             <Route path="/proxies" element={<Proxies />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/tools/session" element={<SessionTool />} />
           </Routes>
         </Content>
       </Layout>

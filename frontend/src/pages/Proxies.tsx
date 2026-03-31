@@ -34,7 +34,7 @@ export default function Proxies() {
 
   const add = async () => {
     if (!newProxy.trim()) return
-    const lines = newProxy.trim().split('\n').map((l) => l.trim()).filter(Boolean)
+    const lines = newProxy.trim().split('\n').map((l) => normalizeProxy(l)).filter(Boolean)
     try {
       if (lines.length > 1) {
         await apiFetch('/proxies/bulk', {
@@ -56,9 +56,22 @@ export default function Proxies() {
     }
   }
 
+  const normalizeProxy = (line: string): string => {
+    const s = line.trim()
+    if (!s) return s
+    if (/^(https?|socks5?):\/\//i.test(s)) return s
+    return `http://${s}`
+  }
+
   const del = async (id: number) => {
     await apiFetch(`/proxies/${id}`, { method: 'DELETE' })
     message.success('删除成功')
+    load()
+  }
+
+  const deleteAll = async () => {
+    const data = await apiFetch('/proxies', { method: 'DELETE' })
+    message.success(`已删除 ${data.deleted} 个代理`)
     load()
   }
 
@@ -136,9 +149,14 @@ export default function Proxies() {
           <h1 style={{ fontSize: 24, fontWeight: 'bold', margin: 0 }}>代理管理</h1>
           <p style={{ color: '#7a8ba3', marginTop: 4 }}>共 {proxies.length} 个代理</p>
         </div>
-        <Button icon={<ReloadOutlined spin={checking} />} onClick={check} loading={checking}>
-          检测全部
-        </Button>
+        <Space>
+          <Popconfirm title="确认删除全部代理？此操作不可撤销" onConfirm={deleteAll}>
+            <Button danger icon={<DeleteOutlined />}>删除全部</Button>
+          </Popconfirm>
+          <Button icon={<ReloadOutlined spin={checking} />} onClick={check} loading={checking}>
+            检测全部
+          </Button>
+        </Space>
       </div>
 
       <Card title="添加代理（每行一个）">
@@ -146,7 +164,7 @@ export default function Proxies() {
           <Input.TextArea
             value={newProxy}
             onChange={(e) => setNewProxy(e.target.value)}
-            placeholder="http://user:pass@host:port"
+            placeholder="每行一个，支持：http://user:pass@host:port 或 user:pass@host:port"
             rows={3}
             style={{ fontFamily: 'monospace' }}
           />
